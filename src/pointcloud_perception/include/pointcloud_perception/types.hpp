@@ -2,13 +2,11 @@
 #include <cstddef>
 #include <eigen3/Eigen/Eigen>
 
-using Point3f = Eigen::Vector3f;
-using PointCloud = std::vector<Point3f>;
-
 namespace pointcloud_perception
 {
-    PointCloud generate_scene(std::size_t num_ground_points);
-
+    using Point3f = Eigen::Vector3f;
+    using PointCloud = std::vector<Point3f>;
+    
     struct ObstacleBox
     {
         public:
@@ -26,4 +24,7 @@ namespace pointcloud_perception
             float noise = 0.015;
 
     };
+
+    PointCloud generate_box_point_cloud(ObstacleBox box);
+    PointCloud generate_scene(std::size_t num_ground_points);
 }
