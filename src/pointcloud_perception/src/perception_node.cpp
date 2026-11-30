@@ -13,8 +13,7 @@ namespace pointcloud_perception
             PerceptionNode::PerceptionNode() : Node("perception_node")
             {
                 this->declare_parameter("my_parameter", "my baby, hello my honey");
-                pointcloud_perception::Types types;
-                std::vector<Eigen::Vector3f> points = types.generate_random_pointcloud(20000);
+                PointCloud points = generate_scene(20000);
                 RCLCPP_INFO(this->get_logger(), "Point count %zu x %f y %f z %f", points.size(), points.at(24).x(), points.at(24).y(), points.at(24).z());
 
                 auto timer_callback = [this](){

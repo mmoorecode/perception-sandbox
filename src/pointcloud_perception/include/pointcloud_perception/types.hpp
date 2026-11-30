@@ -2,13 +2,28 @@
 #include <cstddef>
 #include <eigen3/Eigen/Eigen>
 
+using Point3f = Eigen::Vector3f;
+using PointCloud = std::vector<Point3f>;
+
 namespace pointcloud_perception
 {
-    class Types
+    PointCloud generate_scene(std::size_t num_ground_points);
+
+    struct ObstacleBox
     {
         public:
-            Types();
-            std::vector<Eigen::Vector3f> generate_random_pointcloud(std::size_t size);
-        private:
+            // Defines two points catty-corner to one another that demarcate
+            // the extremities of a box
+            Point3f min_bound;
+            Point3f max_bound;
+    };
+
+    struct Ground
+    {
+        public:
+            Point3f min_bound;
+            Point3f max_bound;
+            float noise = 0.015;
+
     };
 }
