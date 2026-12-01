@@ -13,15 +13,15 @@ namespace pointcloud_perception
         std::vector<ObstacleBox> boxes;
         ObstacleBox box1;
         box1.max_bound = Point3f(1, 2, 3);
-        box1.min_bound = Point3f(0, 1, 2);
+        box1.min_bound = Point3f(0, 1, 0);
         boxes.push_back(box1);
         ObstacleBox box2;
         box2.max_bound = Point3f(5, 4, 2);
-        box2.min_bound = Point3f(2, 3, 1);
+        box2.min_bound = Point3f(2, 3, 0);
         boxes.push_back(box2);
         ObstacleBox box3;
-        box3.max_bound = Point3f(10, 15, 20);
-        box3.min_bound = Point3f(5, 0, 5);
+        box3.max_bound = Point3f(-2, -4, 5);
+        box3.min_bound = Point3f(5, 3, 0);
         boxes.push_back(box3);
 
         // Iterating over the boxes, generating point clouds for them
@@ -33,8 +33,8 @@ namespace pointcloud_perception
 
         // Defining the ground plane with some noise
         Ground ground;
-        ground.min_bound = Point3f(0, 0, 0);
-        ground.max_bound = Point3f(100, 100, 0);
+        ground.min_bound = Point3f(-5, -5, 0);
+        ground.max_bound = Point3f(5, 5, 0);
         // Generating points for the ground
         std::mt19937 rng(80);
         std::uniform_real_distribution<float> dis_x(ground.min_bound.x(), ground.max_bound.x());
