@@ -24,8 +24,8 @@ namespace pointcloud_perception
         box2.min_bound = Point3f(2, 3, 0);
         boxes.push_back(box2);
         ObstacleBox box3;
-        box3.max_bound = Point3f(-2, -4, 5);
-        box3.min_bound = Point3f(5, 3, 0);
+        box3.max_bound = Point3f(5, 3, 5);
+        box3.min_bound = Point3f(-2, -4, 0);
         boxes.push_back(box3);
 
         // Iterating over the boxes, generating point clouds for them
@@ -173,7 +173,7 @@ namespace pointcloud_perception
             // Ignore any non finite points
             if (!point.allFinite())
             {
-                break;
+                continue;
             }
 
             // Get location of nearest voxel
@@ -191,7 +191,7 @@ namespace pointcloud_perception
 
             if (voxels.count(voxel_address))
             {
-                auto voxel = voxels[voxel_address];
+                auto& voxel = voxels[voxel_address];
                 voxel.accumulated_x += point.x();
                 voxel.accumulated_y += point.y();
                 voxel.accumulated_z += point.z();
@@ -214,7 +214,7 @@ namespace pointcloud_perception
         downsampled_point_cloud.reserve(voxels.size());
         for (const auto & [key, value] : voxels)
         {
-            auto voxel = voxels[key];
+            auto& voxel = voxels[key];
             float x = voxel.accumulated_x / voxel.num_points;
             float y = voxel.accumulated_y / voxel.num_points;
             float z = voxel.accumulated_z / voxel.num_points;
