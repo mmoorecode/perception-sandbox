@@ -1,6 +1,10 @@
 #include "pointcloud_perception/types.hpp"
 #include <cstddef>
+#include <cstdio>
 #include <random>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace pointcloud_perception
@@ -105,4 +109,120 @@ namespace pointcloud_perception
 
         return points;
     }
+
+    // Crops a point cloud to a box centered on a given point
+    PointCloud crop_to_region_of_interest_box(PointCloud point_cloud,
+                                            Point3f center,
+                                        float x_length, float y_length, float z_length)
+    {
+        PointCloud cropped_point_cloud;
+        float x_length_half = x_length / 2.0f;
+        float y_length_half = y_length / 2.0f;
+        float z_length_half = z_length / 2.0f;
+        float max_x = center.x() + x_length_half;
+        float min_x = center.x() - x_length_half;
+        float max_y = center.y() + y_length_half;
+        float min_y = center.y() - y_length_half;
+        float max_z = center.z() + z_length_half;
+        float min_z = center.z() - z_length_half;
+
+        // Reserve memory
+        cropped_point_cloud.reserve(point_cloud.size());
+        for (Point3f point: point_cloud)
+        {
+            // Check if point is within the given box.
+            // If it is, include it in the set
+            if (point.x() > min_x && point.x() < max_x &&
+                point.y() > min_y && point.y() < max_y &&
+                point.z() > min_z && point.z() < max_z)
+                {
+                    Point3f allowed_point(point.x(), point.y(), point.z());
+                    cropped_point_cloud.push_back(allowed_point);
+                }
+        }
+        return cropped_point_cloud;
+    }
+
+    // Downsamples a given point cloud by collapsing points within a given voxel of
+    // the given leaf size down to a single point at the center of the voxel.
+    // For a given volumne, the voxel grid is generated and the voxel centroids are
+    // stored within a hashset.
+    // I'm thinking through how this voxel table can be set up.  
+    // So far, we have to define the voxel grid as a set of centroid coords.  
+    // If a point is within the bounding box of one of those centroids, 
+    // that centroid is marked to ON, and we continue doing that until we've 
+    // gone through the entire point cloud.  
+    // The problem with this approach is that every time we check a point, 
+    // we have to iterate the centroid set to see if the point is in range of one, 
+    // which is expensive.  Rather, it seems as though we could implement 
+    // something where, for x, y, and z of a given coord, we clamp to the nearest multiple of (0.5)leaf size, and that gives us the 
+    // address of the centroid.  We save that as an on voxel in the hash set 
+    // (which will exclude dupes) and move on.
+    //TODO: add hardware acceleration at some point
+    PointCloud voxel_downsample_point_cloud(PointCloud point_cloud, float leaf_size)
+    {
+        if (point_cloud.empty() || leaf_size <= 0.0f)
+        {
+            return point_cloud;
+        }
+
+        std::unordered_map<std::string, Voxel> voxels; 
+        voxels.reserve(point_cloud.size() / 4);  // Guessing
+        for (Point3f point: point_cloud)
+        {
+            // Ignore any non finite points
+            if (!point.allFinite())
+            {
+                break;
+            }
+
+            // Get location of nearest voxel
+            // Clamps to int for the voxel address
+            int x = floor(point.x() / leaf_size);
+            int y = floor(point.y() / leaf_size);
+            int z = floor(point.z() / leaf_size);
+
+            std::string voxel_address = "";
+            voxel_address.append(std::to_string(x));
+            voxel_address.append(",");
+            voxel_address.append(std::to_string(y));
+            voxel_address.append(",");
+            voxel_address.append(std::to_string(z));
+
+            if (voxels.count(voxel_address))
+            {
+                auto voxel = voxels[voxel_address];
+                voxel.accumulated_x += point.x();
+                voxel.accumulated_y += point.y();
+                voxel.accumulated_z += point.z();
+                voxel.num_points++;
+            }
+            else 
+            {
+                Voxel newVoxel;
+                newVoxel.accumulated_x += point.x();
+                newVoxel.accumulated_y += point.y();
+                newVoxel.accumulated_z += point.z();
+                newVoxel.num_points = 1;
+                voxels[voxel_address] = newVoxel;
+            }
+        }
+
+        // Iterate the map and construct the new point cloud
+        // from the averaged points
+        PointCloud downsampled_point_cloud;
+        downsampled_point_cloud.reserve(voxels.size());
+        for (const auto & [key, value] : voxels)
+        {
+            auto voxel = voxels[key];
+            float x = voxel.accumulated_x / voxel.num_points;
+            float y = voxel.accumulated_y / voxel.num_points;
+            float z = voxel.accumulated_z / voxel.num_points;
+
+            downsampled_point_cloud.push_back(Point3f(x, y, z));
+        }
+
+        return downsampled_point_cloud;
+    }
 }
+    

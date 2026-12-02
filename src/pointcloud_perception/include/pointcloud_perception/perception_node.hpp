@@ -16,6 +16,8 @@ namespace pointcloud_perception
         private:
             rclcpp::TimerBase::SharedPtr timer_;
             rclcpp::Publisher<PointCloud2>::SharedPtr cloud_pub_;
+            rclcpp::Publisher<PointCloud2>::SharedPtr filtered_cloud_pub_;
             PointCloud scene_cloud_;
+            PointCloud temp_cloud_;
     };
 }

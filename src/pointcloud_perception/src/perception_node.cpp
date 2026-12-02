@@ -34,14 +34,25 @@ namespace pointcloud_perception
             PerceptionNode::PerceptionNode() : Node("perception_node")
             {
                cloud_pub_ = this->create_publisher<PointCloud2>("/points/raw", 10);
-               scene_cloud_ = generate_scene(200000);
+               filtered_cloud_pub_= this->create_publisher<PointCloud2>("/points/filtered", 10);
+               temp_cloud_ = generate_scene(200000);
 
-               RCLCPP_INFO(this->get_logger(), "Generated scene with %zu points", scene_cloud_.size());
+               RCLCPP_INFO(this->get_logger(), "Generated scene with %zu points", temp_cloud_.size());
+
+               PointCloud cropped_cloud = crop_to_region_of_interest_box(temp_cloud_, Point3f(0, 0, 0), 9, 9, 9);
+
+               RCLCPP_INFO(this->get_logger(), "Cropped scene to %zu points", cropped_cloud.size());
+
+               scene_cloud_ = voxel_downsample_point_cloud(cropped_cloud, 0.02);
+
+               RCLCPP_INFO(this->get_logger(), "Downsampled scene to %zu points", scene_cloud_.size());
 
                // Publish at 10Hz
                timer_ = this->create_wall_timer(100ms, [this] {
-                PointCloud2 point_cloud2 = to_point_cloud2(scene_cloud_);
+                PointCloud2 point_cloud2 = to_point_cloud2(temp_cloud_);
+                PointCloud2 filtered_point_cloud2 = to_point_cloud2(scene_cloud_);
                 cloud_pub_->publish(point_cloud2);
+                filtered_cloud_pub_->publish(filtered_point_cloud2);
                });
             }
 
@@ -77,7 +88,7 @@ namespace pointcloud_perception
 
             PointCloud PerceptionNode::to_point_cloud(PointCloud2 point_cloud2)
             {
-                //TODO: complete this method
+                RCLCPP_INFO(this->get_logger(), "Still need to implement point cloud conversion: %s points", point_cloud2.data.data());
                 PointCloud point_cloud;
                 return point_cloud;
             }
