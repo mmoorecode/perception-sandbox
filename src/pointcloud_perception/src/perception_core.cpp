@@ -115,6 +115,11 @@ namespace pointcloud_perception
                                             Point3f center,
                                         float x_length, float y_length, float z_length)
     {
+        if (point_cloud.empty())
+        {
+            return point_cloud;
+        }
+
         PointCloud cropped_point_cloud;
         float x_length_half = x_length / 2.0f;
         float y_length_half = y_length / 2.0f;
@@ -132,9 +137,9 @@ namespace pointcloud_perception
         {
             // Check if point is within the given box.
             // If it is, include it in the set
-            if (point.x() > min_x && point.x() < max_x &&
-                point.y() > min_y && point.y() < max_y &&
-                point.z() > min_z && point.z() < max_z)
+            if (point.x() >= min_x && point.x() <= max_x &&
+                point.y() >= min_y && point.y() <= max_y &&
+                point.z() >= min_z && point.z() <= max_z)
                 {
                     Point3f allowed_point(point.x(), point.y(), point.z());
                     cropped_point_cloud.push_back(allowed_point);

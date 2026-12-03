@@ -25,4 +25,10 @@ install(TARGETS perception_node
   DESTINATION lib/${PROJECT_NAME}
 )
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_filters test/test_filters.cpp)
+  target_link_libraries(test_filters perception_core)
+endif()
+
 ament_package()
