@@ -28,7 +28,9 @@ install(TARGETS perception_node
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_filters test/test_filters.cpp)
+  ament_add_gtest(test_ransac test/test_ransac.cpp)
   target_link_libraries(test_filters perception_core)
+  target_link_libraries(test_ransac perception_core)
 endif()
 
 install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})

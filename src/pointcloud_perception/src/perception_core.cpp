@@ -1,11 +1,14 @@
+#include <Eigen/Geometry>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <cstdlib>
 #include <random>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
+#include "pointcloud_perception/ransac.hpp"
 #include "pointcloud_perception/types.hpp"
 
 namespace pointcloud_perception {
@@ -219,4 +222,114 @@ PointCloud voxel_downsample_point_cloud(PointCloud point_cloud,
 
   return downsampled_point_cloud;
 }
+
+GroundSegmentation calculate_ransac(const PointCloud& point_cloud,
+                                    const RansacConfig& config) {
+  GroundSegmentation ground_segmentation;
+  // Check if the point cloud is valid
+  if (point_cloud.size() < 3 || config.max_iterations <= 0 ||
+      config.distance_threshold < 0.0f) {
+    return ground_segmentation;
+  }
+
+  float pi = 3.14159265f;
+  float min_normal_z = std::cos(config.max_tilt_deg * pi / 180.0f);
+  std::mt19937 rng(config.seed);
+  std::uniform_int_distribution<std::size_t> dist(0, point_cloud.size() - 1);
+  int best_inlier_count = 0;
+  Point3f best_normal = Point3f::Zero();
+  float best_d = 0.0f;
+
+  // Start looping through the point cloud
+  for (int i = 0; i < config.max_iterations; i++) {
+    // Create a random guess
+    // Draw random indices for the three points
+    // Ensure that the same indices are not drawn
+    std::size_t i1 = dist(rng);
+    std::size_t i2 = dist(rng);
+    while (i2 == i1) {
+      i2 = dist(rng);
+    }
+    std::size_t i3 = dist(rng);
+    while (i3 == i2 || i3 == i1) {
+      i3 = dist(rng);
+    }
+
+    Point3f random_point1 = point_cloud[i1];
+    Point3f random_point2 = point_cloud[i2];
+    Point3f random_point3 = point_cloud[i3];
+
+    // Get normal of sample plane
+    Eigen::Vector3f vec1 = random_point2 - random_point1;
+    Eigen::Vector3f vec2 = random_point3 - random_point1;
+    Eigen::Vector3f normal = vec1.cross(vec2);
+
+    // Check for collinearity
+    if (normal.norm() < 1e-6f) {
+      // Skip this
+      continue;
+    }
+
+    // Normalize the cross product
+    normal.normalize();
+
+    // Check that the cross product is mostly upright
+    // Assuming flat ground plane is represented by x and y
+    // Skip if we are dealing with a wall
+    if (std::abs(normal.z()) < min_normal_z) {
+      continue;
+    }
+
+    // Get the plane offset
+    float d = -normal.dot(random_point1);
+
+    // Count the inliers
+    int inlier_count = 0;
+    for (const Point3f& point : point_cloud) {
+      float distance_to_sheet = std::abs(normal.dot(point) + d);
+      if (distance_to_sheet <= config.distance_threshold) {
+        inlier_count++;
+      }
+    }
+    // Check if this round beat the previous rounds
+    if (inlier_count > best_inlier_count) {
+      best_inlier_count = inlier_count;
+      best_normal = normal;
+      best_d = d;
+      ground_segmentation.found_plane = true;
+    }
+  }
+
+  // Looped through the point cloud,
+  // see if we got a good fit
+  if (ground_segmentation.found_plane == false) {
+    return ground_segmentation;
+  }
+
+  PlaneModel representative_plane;
+  if (best_normal.z() < 0) {
+    best_normal *= -1;
+    best_d *= -1;
+  }
+  representative_plane.normal = best_normal;
+  representative_plane.d = best_d;
+
+  ground_segmentation.plane = representative_plane;
+
+  // Loop the point cloud to separate the ground from
+  // the obstacles
+  ground_segmentation.ground.reserve(best_inlier_count);
+  ground_segmentation.obstacles.reserve(point_cloud.size() - best_inlier_count);
+  for (const Point3f& point : point_cloud) {
+    if (std::abs(best_normal.dot(point) + best_d) <=
+        config.distance_threshold) {
+      ground_segmentation.ground.push_back(point);
+    } else {
+      ground_segmentation.obstacles.push_back(point);
+    }
+  }
+
+  return ground_segmentation;
+}
+
 }  // namespace pointcloud_perception

@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "pointcloud_perception/ransac.hpp"
 #include "pointcloud_perception/types.hpp"
 
 using namespace std::chrono_literals;
@@ -17,6 +18,13 @@ PerceptionNode::PerceptionNode() : Node("perception_node") {
   cloud_pub_ = this->create_publisher<PointCloud2>("/points/raw", 10);
   filtered_cloud_pub_ =
       this->create_publisher<PointCloud2>("/points/filtered", 10);
+
+
+// Ransac publishers
+obstacles_pub_ = this->create_publisher<PointCloud2>("/points/obstacles", 10);
+ground_pub_ = this->create_publisher<PointCloud2>("/points/ground", 10);
+
+
   temp_cloud_ = generate_scene(200000);
 
   RCLCPP_INFO(this->get_logger(), "Generated scene with %zu points",
@@ -50,12 +58,20 @@ PerceptionNode::PerceptionNode() : Node("perception_node") {
       temp_cloud_.size(), scene_cloud_.size(), reduction_ratio * 100.0f,
       millis);
 
+    RansacConfig config;
+    ground_segmentation_ = calculate_ransac(scene_cloud_, config);
+
   // Publish at 10Hz
   timer_ = this->create_wall_timer(100ms, [this] {
     PointCloud2 point_cloud2 = to_point_cloud2(temp_cloud_);
     PointCloud2 filtered_point_cloud2 = to_point_cloud2(scene_cloud_);
     cloud_pub_->publish(point_cloud2);
     filtered_cloud_pub_->publish(filtered_point_cloud2);
+
+    PointCloud2 obstacles_point_cloud = to_point_cloud2(ground_segmentation_.obstacles);
+    PointCloud2 ground_point_cloud = to_point_cloud2(ground_segmentation_.ground);
+    obstacles_pub_->publish(obstacles_point_cloud);
+    ground_pub_->publish(ground_point_cloud);
   });
 }
 
