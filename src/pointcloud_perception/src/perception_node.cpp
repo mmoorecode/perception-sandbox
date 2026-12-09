@@ -19,13 +19,26 @@ PerceptionNode::PerceptionNode() : Node("perception_node") {
   filtered_cloud_pub_ =
       this->create_publisher<PointCloud2>("/points/filtered", 10);
 
+  // Ransac publishers
+  obstacles_pub_ = this->create_publisher<PointCloud2>("/points/obstacles", 10);
+  ground_pub_ = this->create_publisher<PointCloud2>("/points/ground", 10);
 
-// Ransac publishers
-obstacles_pub_ = this->create_publisher<PointCloud2>("/points/obstacles", 10);
-ground_pub_ = this->create_publisher<PointCloud2>("/points/ground", 10);
+  // Defining some obstacles
+  std::vector<ObstacleBox> boxes;
+  ObstacleBox box1;
+  box1.max_bound = Point3f(1, 2, 3);
+  box1.min_bound = Point3f(0, 1, 0);
+  boxes.push_back(box1);
+  ObstacleBox box2;
+  box2.max_bound = Point3f(5, 4, 2);
+  box2.min_bound = Point3f(2, 3, 0);
+  boxes.push_back(box2);
+  ObstacleBox box3;
+  box3.max_bound = Point3f(5, 3, 5);
+  box3.min_bound = Point3f(-2, -4, 0);
+  boxes.push_back(box3);
 
-
-  temp_cloud_ = generate_scene(200000);
+  temp_cloud_ = generate_scene(200000, boxes, 1000);
 
   RCLCPP_INFO(this->get_logger(), "Generated scene with %zu points",
               temp_cloud_.size());
@@ -58,8 +71,8 @@ ground_pub_ = this->create_publisher<PointCloud2>("/points/ground", 10);
       temp_cloud_.size(), scene_cloud_.size(), reduction_ratio * 100.0f,
       millis);
 
-    RansacConfig config;
-    ground_segmentation_ = calculate_ransac(scene_cloud_, config);
+  RansacConfig config;
+  ground_segmentation_ = calculate_ransac(scene_cloud_, config);
 
   // Publish at 10Hz
   timer_ = this->create_wall_timer(100ms, [this] {
@@ -68,8 +81,10 @@ ground_pub_ = this->create_publisher<PointCloud2>("/points/ground", 10);
     cloud_pub_->publish(point_cloud2);
     filtered_cloud_pub_->publish(filtered_point_cloud2);
 
-    PointCloud2 obstacles_point_cloud = to_point_cloud2(ground_segmentation_.obstacles);
-    PointCloud2 ground_point_cloud = to_point_cloud2(ground_segmentation_.ground);
+    PointCloud2 obstacles_point_cloud =
+        to_point_cloud2(ground_segmentation_.obstacles);
+    PointCloud2 ground_point_cloud =
+        to_point_cloud2(ground_segmentation_.ground);
     obstacles_pub_->publish(obstacles_point_cloud);
     ground_pub_->publish(ground_point_cloud);
   });

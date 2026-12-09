@@ -29,7 +29,10 @@ struct Voxel {
 };
 
 PointCloud generate_box_point_cloud(ObstacleBox box);
-PointCloud generate_scene(std::size_t num_ground_points);
+PointCloud generate_ground_point_cloud(std::size_t num_ground_points);
+PointCloud generate_scene(std::size_t num_ground_points,
+                          std::vector<ObstacleBox> boxes,
+                          std::size_t num_points_per_box);
 PointCloud crop_to_region_of_interest_box(PointCloud point_cloud,
                                           Point3f center, float x_length,
                                           float y_length, float z_length);

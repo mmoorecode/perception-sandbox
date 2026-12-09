@@ -20,7 +20,7 @@ class PerceptionNode : public rclcpp::Node {
   rclcpp::Publisher<PointCloud2>::SharedPtr filtered_cloud_pub_;
   PointCloud scene_cloud_;
   PointCloud temp_cloud_;
-  
+
   rclcpp::Publisher<PointCloud2>::SharedPtr obstacles_pub_;
   rclcpp::Publisher<PointCloud2>::SharedPtr ground_pub_;
   GroundSegmentation ground_segmentation_;

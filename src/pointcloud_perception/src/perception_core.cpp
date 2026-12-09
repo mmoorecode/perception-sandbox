@@ -12,29 +12,28 @@
 #include "pointcloud_perception/types.hpp"
 
 namespace pointcloud_perception {
-PointCloud generate_scene(std::size_t num_ground_points) {
+PointCloud generate_scene(std::size_t num_ground_points,
+                          std::vector<ObstacleBox> boxes,
+                          std::size_t num_points_per_box) {
   PointCloud points;
-
-  // Defining some obstacles
-  std::vector<ObstacleBox> boxes;
-  ObstacleBox box1;
-  box1.max_bound = Point3f(1, 2, 3);
-  box1.min_bound = Point3f(0, 1, 0);
-  boxes.push_back(box1);
-  ObstacleBox box2;
-  box2.max_bound = Point3f(5, 4, 2);
-  box2.min_bound = Point3f(2, 3, 0);
-  boxes.push_back(box2);
-  ObstacleBox box3;
-  box3.max_bound = Point3f(5, 3, 5);
-  box3.min_bound = Point3f(-2, -4, 0);
-  boxes.push_back(box3);
 
   // Iterating over the boxes, generating point clouds for them
   for (ObstacleBox box : boxes) {
     PointCloud box_points = generate_box_point_cloud(box);
     points.insert(points.end(), box_points.begin(), box_points.end());
   }
+
+  // Creating the ground
+  PointCloud ground_point_cloud =
+      generate_ground_point_cloud(num_ground_points);
+  points.insert(points.end(), ground_point_cloud.begin(),
+                ground_point_cloud.end());
+
+  return points;
+}
+
+PointCloud generate_ground_point_cloud(std::size_t num_ground_points) {
+  PointCloud points;
 
   // Defining the ground plane with some noise
   Ground ground;
