@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <eigen3/Eigen/Eigen>
+#include <Eigen/Geometry>
 
 namespace pointcloud_perception {
 using Point3f = Eigen::Vector3f;
@@ -31,12 +32,12 @@ struct Voxel {
 PointCloud generate_box_point_cloud(ObstacleBox box);
 PointCloud generate_ground_point_cloud(std::size_t num_ground_points);
 PointCloud generate_scene(std::size_t num_ground_points,
-                          std::vector<ObstacleBox> boxes,
-                          std::size_t num_points_per_box);
+                          std::vector<ObstacleBox> boxes);
 PointCloud crop_to_region_of_interest_box(PointCloud point_cloud,
                                           Point3f center, float x_length,
                                           float y_length, float z_length);
 PointCloud voxel_downsample_point_cloud(PointCloud point_cloud,
                                         float leaf_size);
+PointCloud transform_point_cloud(const PointCloud& cloud, const Eigen::Isometry3f& transform);
 
 }  // namespace pointcloud_perception
