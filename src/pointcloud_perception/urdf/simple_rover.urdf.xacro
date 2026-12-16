@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<robot name="simple_rover" xmlns:xacro="[http://www.ros.org/wiki/xacro](http://www.ros.org/wiki/xacro)">
+
+    <xacro:property name="chassis_x" value="0.50"/>
+    <xacro:property name="chassis_y" value="0.30"/>
+    <xacro:property name="chassis_z" value="0.12"/>
+    <xacro:property name="chassis_mass" value="5.0"/>
+    <xacro:property name="wheel_radius" value="0.10"/>
+
+    <link name="base_link">
+        <visual>
+            <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${chassis_x} ${chassis_y} ${chassis_z}"/>
+            </geometry>
+        </visual>
+        <collision>
+            <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${chassis_x} ${chassis_y} ${chassis_z}"/>
+            </geometry>
+        </collision>
+        <inertial>
+            <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+            <mass value="${chassis_mass}"/>
+            <inertia
+                ixx="${(1.0/12.0) * chassis_mass * (chassis_y*chassis_y + chassis_z*chassis_z)}"
+                iyy="${(1.0/12.0) * chassis_mass * (chassis_x*chassis_x + chassis_z*chassis_z)}"
+                izz="${(1.0/12.0) * chassis_mass * (chassis_x*chassis_x + chassis_y*chassis_y)}"
+                ixy="0" ixz="0" iyz="0"/>
+        </inertial>
+    </link>
+</robot>
