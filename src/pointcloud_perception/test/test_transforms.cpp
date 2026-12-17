@@ -12,7 +12,8 @@ using namespace pointcloud_perception;
 TEST(TransformTests, ReturnEmptyCloud) {
   PointCloud point_cloud;
 
-  PointCloud result = transform_point_cloud(point_cloud, Eigen::Isometry3f::Identity());
+  PointCloud result =
+      transform_point_cloud(point_cloud, Eigen::Isometry3f::Identity());
 
   ASSERT_EQ(result.size(), 0);
 }
@@ -22,11 +23,12 @@ TEST(TransformTests, ReturnIdentity) {
   PointCloud point_cloud;
   Point3f pt1(1.0f, 2.0f, 3.0f);
   Point3f pt2(3.0f, 3.2f, 4.3f);
-  
+
   point_cloud.push_back(pt1);
   point_cloud.push_back(pt2);
 
-  PointCloud result = transform_point_cloud(point_cloud, Eigen::Isometry3f::Identity());
+  PointCloud result =
+      transform_point_cloud(point_cloud, Eigen::Isometry3f::Identity());
 
   ASSERT_EQ(result[0].x(), pt1.x());
   ASSERT_EQ(result[0].y(), pt1.y());
@@ -42,13 +44,14 @@ TEST(TransformTests, ReturnTranslation) {
   PointCloud point_cloud;
   Point3f pt1(1.0f, 2.0f, 3.0f);
   Point3f pt2(3.0f, 3.2f, 4.3f);
-  
+
   point_cloud.push_back(pt1);
   point_cloud.push_back(pt2);
 
   Eigen::Isometry3f identity = Eigen::Isometry3f::Identity();
 
-  PointCloud result = transform_point_cloud(point_cloud, identity.translate(Eigen::Vector3f(2.0f, 3.0f, 4.0f)));
+  PointCloud result = transform_point_cloud(
+      point_cloud, identity.translate(Eigen::Vector3f(2.0f, 3.0f, 4.0f)));
 
   ASSERT_EQ(result[0].x(), pt1.x() + 2.0f);
   ASSERT_EQ(result[0].y(), pt1.y() + 3.0f);
@@ -63,13 +66,14 @@ TEST(TransformTests, ReturnTranslation) {
 TEST(TransformTests, ReturnRotationAndTranslation) {
   PointCloud point_cloud;
   Point3f pt1(1.0f, 0.0f, 0.0f);
-  
+
   point_cloud.push_back(pt1);
 
   Eigen::Isometry3f identity = Eigen::Isometry3f::Identity();
 
   identity.translate(Eigen::Vector3f(0.0f, 2.0f, 0.0f));
-  identity.rotate(Eigen::AngleAxis<float>(M_PI / 2.0, Eigen::Vector3f::UnitZ()));
+  identity.rotate(
+      Eigen::AngleAxis<float>(M_PI / 2.0, Eigen::Vector3f::UnitZ()));
 
   PointCloud result = transform_point_cloud(point_cloud, identity);
 

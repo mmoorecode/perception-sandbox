@@ -1,7 +1,7 @@
 #pragma once
+#include <Eigen/Geometry>
 #include <cstddef>
 #include <eigen3/Eigen/Eigen>
-#include <Eigen/Geometry>
 
 namespace pointcloud_perception {
 using Point3f = Eigen::Vector3f;
@@ -38,6 +38,7 @@ PointCloud crop_to_region_of_interest_box(PointCloud point_cloud,
                                           float y_length, float z_length);
 PointCloud voxel_downsample_point_cloud(PointCloud point_cloud,
                                         float leaf_size);
-PointCloud transform_point_cloud(const PointCloud& cloud, const Eigen::Isometry3f& transform);
+PointCloud transform_point_cloud(const PointCloud& cloud,
+                                 const Eigen::Isometry3f& transform);
 
 }  // namespace pointcloud_perception

@@ -1,7 +1,7 @@
 #pragma once
+#include <memory>
 #include <pointcloud_perception/types.hpp>
 #include <rclcpp/rclcpp.hpp>
-#include <memory>
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_listener.hpp>
 
@@ -14,7 +14,9 @@ namespace pointcloud_perception {
 class PerceptionNode : public rclcpp::Node {
  public:
   PerceptionNode();
-  PointCloud2 to_point_cloud2(const PointCloud& point_cloud, const std::string& frame_id, const rclcpp::Time& stamp);
+  PointCloud2 to_point_cloud2(const PointCloud& point_cloud,
+                              const std::string& frame_id,
+                              const rclcpp::Time& stamp);
   PointCloud to_point_cloud(const PointCloud2& point_cloud);
   void process_cloud(const PointCloud2& msg);
 
@@ -22,6 +24,10 @@ class PerceptionNode : public rclcpp::Node {
   rclcpp::TimerBase::SharedPtr timer_;
   rclcpp::Publisher<PointCloud2>::SharedPtr cloud_pub_;
   rclcpp::Publisher<PointCloud2>::SharedPtr filtered_cloud_pub_;
+
+  rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_sub_;
+  const sensor_msgs::msg::PointCloud2::SharedPtr msg;
+
   PointCloud scene_cloud_;
   PointCloud temp_cloud_;
   PointCloud tilted_cloud_;

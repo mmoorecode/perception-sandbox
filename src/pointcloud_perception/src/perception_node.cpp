@@ -1,17 +1,18 @@
 #include "pointcloud_perception/perception_node.hpp"
+
 #include <Eigen/src/Geometry/Transform.h>
 
 #include <chrono>
 #include <cmath>
+#include <memory>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 #include <string>
-#include <vector>
-#include <memory>
+#include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_listener.hpp>
-#include <tf2_eigen/tf2_eigen.hpp>
+#include <vector>
 
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include "pointcloud_perception/ransac.hpp"
@@ -60,14 +61,14 @@ RCLCPP_INFO(this->get_logger(), "Generated scene with %zu points",
 
   // Publish at 10Hz
   timer_ = this->create_wall_timer(100ms, [this] {
-    PointCloud2 point_cloud2 = to_point_cloud2(temp_cloud_, "base_link", this->now());
-    PointCloud2 filtered_point_cloud2 = to_point_cloud2(scene_cloud_, "base_link", this->now());
-    cloud_pub_->publish(point_cloud2);
+    PointCloud2 point_cloud2 = to_point_cloud2(temp_cloud_, "base_link",
+this->now()); PointCloud2 filtered_point_cloud2 = to_point_cloud2(scene_cloud_,
+"base_link", this->now()); cloud_pub_->publish(point_cloud2);
     filtered_cloud_pub_->publish(filtered_point_cloud2);
 
     PointCloud2 obstacles_point_cloud =
-        to_point_cloud2(ground_segmentation_.obstacles, "base_link", this->now());
-    PointCloud2 ground_point_cloud =
+        to_point_cloud2(ground_segmentation_.obstacles, "base_link",
+this->now()); PointCloud2 ground_point_cloud =
         to_point_cloud2(ground_segmentation_.ground, "base_link", this->now());
     obstacles_pub_->publish(obstacles_point_cloud);
     ground_pub_->publish(ground_point_cloud);
@@ -75,11 +76,14 @@ RCLCPP_INFO(this->get_logger(), "Generated scene with %zu points",
 */
 
 PerceptionNode::PerceptionNode() : Node("perception_node") {
+  // Decide whether or not to use synthetic data
+  const bool use_synthetic =
+      this->declare_parameter<bool>("use_synthetic", true);
+
   tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
   tf_listener_ = std::make_unique<tf2_ros::TransformListener>(*tf_buffer_);
 
-  // General Publishers
-  cloud_pub_ = this->create_publisher<PointCloud2>("/points/raw", 10);
+  // General Publisher
   filtered_cloud_pub_ =
       this->create_publisher<PointCloud2>("/points/filtered", 10);
 
@@ -87,44 +91,58 @@ PerceptionNode::PerceptionNode() : Node("perception_node") {
   obstacles_pub_ = this->create_publisher<PointCloud2>("/points/obstacles", 10);
   ground_pub_ = this->create_publisher<PointCloud2>("/points/ground", 10);
 
-  // Defining some obstacles
-  std::vector<ObstacleBox> boxes;
-  ObstacleBox box1;
-  box1.max_bound = Point3f(1, 2, 3);
-  box1.min_bound = Point3f(0, 1, 0);
-  boxes.push_back(box1);
-  ObstacleBox box2;
-  box2.max_bound = Point3f(5, 4, 2);
-  box2.min_bound = Point3f(2, 3, 0);
-  boxes.push_back(box2);
-  ObstacleBox box3;
-  box3.max_bound = Point3f(5, 3, 5);
-  box3.min_bound = Point3f(-2, -4, 0);
-  boxes.push_back(box3);
+  if (use_synthetic) {
+    cloud_pub_ = this->create_publisher<PointCloud2>("/points/raw", 10);
 
-  temp_cloud_ = generate_scene(200000, boxes);
-  scene_cloud_ = temp_cloud_;
+    // Defining some obstacles
+    std::vector<ObstacleBox> boxes;
+    ObstacleBox box1;
+    box1.max_bound = Point3f(1, 2, 3);
+    box1.min_bound = Point3f(0, 1, 0);
+    boxes.push_back(box1);
+    ObstacleBox box2;
+    box2.max_bound = Point3f(5, 4, 2);
+    box2.min_bound = Point3f(2, 3, 0);
+    boxes.push_back(box2);
+    ObstacleBox box3;
+    box3.max_bound = Point3f(5, 3, 5);
+    box3.min_bound = Point3f(-2, -4, 0);
+    boxes.push_back(box3);
 
-  // Creating a transform to simulate the sensor viewport tilt
-  Eigen::Isometry3f identity = Eigen::Isometry3f::Identity();
-  // Translate 0.5m up
-  identity.translate(Eigen::Vector3f(0.0f, 0.0f, 0.5f));
-  // Pitch 15deg down about Y
-  identity.rotate(Eigen::AngleAxis<float>(float(15 * M_PI / 180), Eigen::Vector3f::UnitY()));
-  // Invert
-  Eigen::Isometry3f inverse = identity.inverse();
+    temp_cloud_ = generate_scene(200000, boxes);
+    scene_cloud_ = temp_cloud_;
 
-  tilted_cloud_ = transform_point_cloud(scene_cloud_, inverse);
-  
-  // Publish at 10Hz
-  timer_ = this->create_wall_timer(100ms, [this] {
-    PointCloud2 tilted_cloud2 = to_point_cloud2(tilted_cloud_, "sensor_link", this->now());
-    cloud_pub_->publish(tilted_cloud2);
-    process_cloud(tilted_cloud2);
-  });
+    // Creating a transform to simulate the sensor viewport tilt
+    Eigen::Isometry3f identity = Eigen::Isometry3f::Identity();
+    // Translate 0.5m up
+    identity.translate(Eigen::Vector3f(0.0f, 0.0f, 0.5f));
+    // Pitch 15deg down about Y
+    identity.rotate(Eigen::AngleAxis<float>(float(15 * M_PI / 180),
+                                            Eigen::Vector3f::UnitY()));
+    // Invert
+    Eigen::Isometry3f inverse = identity.inverse();
+
+    tilted_cloud_ = transform_point_cloud(scene_cloud_, inverse);
+
+    // Publish at 10Hz
+    timer_ = this->create_wall_timer(100ms, [this] {
+      PointCloud2 tilted_cloud2 =
+          to_point_cloud2(tilted_cloud_, "sensor_link", this->now());
+      cloud_pub_->publish(tilted_cloud2);
+      process_cloud(tilted_cloud2);
+    });
+  } else {
+    cloud_sub_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(
+        "/points/raw", rclcpp::SensorDataQoS(),
+        [this](const sensor_msgs::msg::PointCloud2::ConstSharedPtr msg) {
+          this->process_cloud(*msg);
+        });
+  }
 }
 
-PointCloud2 PerceptionNode::to_point_cloud2(const PointCloud& point_cloud, const std::string& frame_id, const rclcpp::Time& stamp) {
+PointCloud2 PerceptionNode::to_point_cloud2(const PointCloud& point_cloud,
+                                            const std::string& frame_id,
+                                            const rclcpp::Time& stamp) {
   // PointCloud2 stores points as PointFields, which can contain
   // color data as well as coordinate data
   PointCloud2 point_cloud2;
@@ -160,11 +178,10 @@ PointCloud PerceptionNode::to_point_cloud(const PointCloud2& point_cloud2) {
   sensor_msgs::PointCloud2ConstIterator<float> iter_z(point_cloud2, "z");
 
   point_cloud.reserve(point_cloud2.width * point_cloud2.height);
-  while (iter_x != iter_x.end())
-  {
-    if (std::isfinite(*iter_x) && std::isfinite(*iter_y) && std::isfinite(*iter_z))
-    {
-      Point3f pt (*iter_x, *iter_y, *iter_z);
+  while (iter_x != iter_x.end()) {
+    if (std::isfinite(*iter_x) && std::isfinite(*iter_y) &&
+        std::isfinite(*iter_z)) {
+      Point3f pt(*iter_x, *iter_y, *iter_z);
       point_cloud.push_back(pt);
     }
     ++iter_x;
@@ -175,25 +192,22 @@ PointCloud PerceptionNode::to_point_cloud(const PointCloud2& point_cloud2) {
   return point_cloud;
 }
 
-void PerceptionNode::process_cloud(const PointCloud2& msg)
-{
+void PerceptionNode::process_cloud(const PointCloud2& msg) {
   PointCloud cloud = to_point_cloud(msg);
 
-  if (msg.header.frame_id != "base_link")
-  {
-    try 
-    {
-      geometry_msgs::msg::TransformStamped transform = tf_buffer_->lookupTransform("base_link", 
-        msg.header.frame_id, 
-        msg.header.stamp, tf2::durationFromSec(0.1));
+  if (msg.header.frame_id != "base_link") {
+    try {
+      geometry_msgs::msg::TransformStamped transform =
+          tf_buffer_->lookupTransform("base_link", msg.header.frame_id,
+                                      msg.header.stamp,
+                                      tf2::durationFromSec(0.1));
 
       Eigen::Isometry3f iso = tf2::transformToEigen(transform).cast<float>();
 
       cloud = transform_point_cloud(cloud, iso);
-    }
-    catch(const tf2::TransformException& ex)
-    {
-      RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000, "TF lookup failed: %s", ex.what());
+    } catch (const tf2::TransformException& ex) {
+      RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000,
+                           "TF lookup failed: %s", ex.what());
       return;
     }
   }
@@ -206,13 +220,15 @@ void PerceptionNode::process_cloud(const PointCloud2& msg)
   RansacConfig config;
   ground_segmentation_ = calculate_ransac(filtered_cloud, config);
 
-  PointCloud2 filtered = to_point_cloud2(filtered_cloud, "base_link", msg.header.stamp);
-  PointCloud2 ground = to_point_cloud2(ground_segmentation_.ground, "base_link", msg.header.stamp);
-  PointCloud2 obstacles = to_point_cloud2(ground_segmentation_.obstacles, "base_link", msg.header.stamp);
+  PointCloud2 filtered =
+      to_point_cloud2(filtered_cloud, "base_link", msg.header.stamp);
+  PointCloud2 ground = to_point_cloud2(ground_segmentation_.ground, "base_link",
+                                       msg.header.stamp);
+  PointCloud2 obstacles = to_point_cloud2(ground_segmentation_.obstacles,
+                                          "base_link", msg.header.stamp);
 
   filtered_cloud_pub_->publish(filtered);
   ground_pub_->publish(ground);
   obstacles_pub_->publish(obstacles);
-
 }
 }  // namespace pointcloud_perception

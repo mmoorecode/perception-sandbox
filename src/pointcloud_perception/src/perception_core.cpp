@@ -330,21 +330,18 @@ GroundSegmentation calculate_ransac(const PointCloud& point_cloud,
   return ground_segmentation;
 }
 
-PointCloud transform_point_cloud(const PointCloud& cloud, const Eigen::Isometry3f& transform)
-{
-  if (cloud.empty())
-    return cloud;
+PointCloud transform_point_cloud(const PointCloud& cloud,
+                                 const Eigen::Isometry3f& transform) {
+  if (cloud.empty()) return cloud;
 
   PointCloud transformed_cloud;
   transformed_cloud.reserve(cloud.size());
-  for (const Point3f& point : cloud)
-  {
+  for (const Point3f& point : cloud) {
     Point3f transformed_point = transform * point;
     transformed_cloud.push_back(transformed_point);
   }
 
   return transformed_cloud;
 }
-
 
 }  // namespace pointcloud_perception

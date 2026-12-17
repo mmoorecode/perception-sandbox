@@ -39,5 +39,5 @@ if(BUILD_TESTING)
   target_link_libraries(test_transforms perception_core)
 endif()
 
-install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch config worlds urdf DESTINATION share/${PROJECT_NAME})
 ament_package()
